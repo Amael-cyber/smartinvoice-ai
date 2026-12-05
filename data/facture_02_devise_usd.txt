@@ -1,0 +1,7 @@
+﻿FACTURE N° INV-8842
+Date : 01/12/2026
+Fournisseur : CloudScale Systems Ltd
+Montant HT : 2400.00 USD
+TVA : 0.00 USD
+Total TTC : 2400.00 USD
+Note : Facturation internationale hors UE

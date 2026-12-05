@@ -1,0 +1,12 @@
+﻿FACTURE N° FAC-2026-310
+Date : 05/12/2026
+Fournisseur : Logistique Express SA
+Client : SmartInvoice Client
+Montant HT : 3200.00 EUR
+TVA (20%) : 640.00 EUR
+Total TTC : 3840.00 EUR
+
+Détail des prestations :
+- Transport palette zone nord : 1200.00 EUR
+- Manutention entrepôt : 800.00 EUR
+- Stockage temporaire : 1200.00 EUR

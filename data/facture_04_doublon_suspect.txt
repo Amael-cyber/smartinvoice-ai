@@ -1,0 +1,7 @@
+﻿FACTURE N° FAC-2026-101
+Date : 12/11/2026
+Fournisseur : Atelier du Nord SARL
+Montant HT : 700.00 EUR
+TVA (20%) : 140.00 EUR
+Total TTC : 840.00 EUR
+Note : Deuxième soumission avec le même numéro de facture

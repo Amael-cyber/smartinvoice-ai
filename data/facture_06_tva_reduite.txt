@@ -1,0 +1,6 @@
+﻿FACTURE N° FAC-2026-105
+Date : 04/12/2026
+Fournisseur : Imprimerie Moderne
+Montant HT : 450.00 EUR
+TVA (10%) : 45.00 EUR
+Total TTC : 495.00 EUR

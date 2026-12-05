@@ -1,0 +1,7 @@
+﻿FACTURE N° FAC-2026-999
+Date : 03/12/2026
+Fournisseur : Nova Consulting Group
+Montant HT : 18500.00 EUR
+TVA (20%) : 3700.00 EUR
+Total TTC : 22200.00 EUR
+Alerte : Montant nettement supérieur à la moyenne habituelle
