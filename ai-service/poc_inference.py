@@ -1,12 +1,16 @@
-﻿import json
+import json
 import re
 import time
 from pathlib import Path
-from typing import Any, Dict, List
+from typing import Any
 
-from models import AIAnalysisResult, ExtractedEntity, InvalidInputError
+from models import AIAnalysisResult, InvalidInputError
 
 MAX_CHARS = 8000
+AMOUNT_PATTERN = (
+    r"(?:Total\s*TTC|Total|Montant\s*TTC)\s*:\s*"
+    r"([0-9]+(?:[ \t]*[0-9]{3})*(?:[.,][0-9]{1,2})?)"
+)
 
 
 class AIService:
@@ -15,19 +19,27 @@ class AIService:
 
     def _preprocess(self, raw_text: str) -> str:
         if raw_text is None or not raw_text.strip():
-            raise InvalidInputError("Le document d'entrée est vide ou ne contient aucun texte exploitable.")
+            raise InvalidInputError(
+                "Le document d'entrée est vide ou ne contient aucun texte exploitable."
+            )
         cleaned = re.sub(r"[ \t]+", " ", raw_text)
         cleaned = re.sub(r"\n{3,}", "\n\n", cleaned).strip()
         if len(cleaned) < 10:
-            raise InvalidInputError("Le texte extrait est trop court pour être analysé.")
+            raise InvalidInputError(
+                "Le texte extrait est trop court pour être analysé."
+            )
         if len(cleaned) > MAX_CHARS:
             cleaned = cleaned[:MAX_CHARS]
         return cleaned
 
-    def _extract_raw_dict(self, text: str) -> Dict[str, Any]:
-        inv_match = re.search(r"(?:FACTURE\s*N°|INV|FAC|Numéro)[\s:_-]*([A-Z0-9-]+)", text, re.IGNORECASE)
-        vendor_match = re.search(r"(?:Fournisseur|Vendor)\s*:\s*(.+)", text, re.IGNORECASE)
-        amount_match = re.search(r"(?:Total\s*TTC|Total|Montant\s*TTC)\s*:\s*([0-9]+(?:[ \t]*[0-9]{3})*(?:[.,][0-9]{1,2})?)", text, re.IGNORECASE)
+    def _extract_raw_dict(self, text: str) -> dict[str, Any]:
+        inv_match = re.search(
+            r"(?:FACTURE\s*N°|INV|FAC|Numéro)[\s:_-]*([A-Z0-9-]+)", text, re.IGNORECASE
+        )
+        vendor_match = re.search(
+            r"(?:Fournisseur|Vendor)\s*:\s*(.+)", text, re.IGNORECASE
+        )
+        amount_match = re.search(AMOUNT_PATTERN, text, re.IGNORECASE)
         currency_match = re.search(r"\b(EUR|USD|GBP|TND)\b", text, re.IGNORECASE)
 
         invoice_number = inv_match.group(1).strip() if inv_match else None
@@ -40,7 +52,12 @@ class AIService:
         total_amount = None
         if amount_match:
             try:
-                normalized_amount = amount_match.group(1).replace(" ", "").replace("\t", "").replace(",", ".")
+                normalized_amount = (
+                    amount_match.group(1)
+                    .replace(" ", "")
+                    .replace("\t", "")
+                    .replace(",", ".")
+                )
                 total_amount = float(normalized_amount)
             except ValueError:
                 total_amount = None
@@ -48,23 +65,33 @@ class AIService:
         currency = currency_match.group(1).upper() if currency_match else "EUR"
 
         risk_score = 10.0
-        reasons: List[str] = []
-        entities: List[Dict[str, Any]] = []
+        reasons: list[str] = []
+        entities: list[dict[str, Any]] = []
 
         if invoice_number:
-            entities.append({"label": "invoice_number", "value": invoice_number, "confidence": 0.92})
+            entities.append(
+                {"label": "invoice_number", "value": invoice_number, "confidence": 0.92}
+            )
         else:
             risk_score += 25.0
             reasons.append("numéro de facture absent")
 
         if vendor_name:
-            entities.append({"label": "vendor_name", "value": vendor_name, "confidence": 0.90})
+            entities.append(
+                {"label": "vendor_name", "value": vendor_name, "confidence": 0.90}
+            )
         else:
             risk_score += 30.0
             reasons.append("fournisseur non identifié")
 
         if total_amount is not None:
-            entities.append({"label": "total_amount", "value": f"{total_amount:.2f}", "confidence": 0.91})
+            entities.append(
+                {
+                    "label": "total_amount",
+                    "value": f"{total_amount:.2f}",
+                    "confidence": 0.91,
+                }
+            )
             if total_amount >= 10000.0:
                 risk_score += 35.0
                 reasons.append("montant élevé à vérifier")
@@ -76,7 +103,9 @@ class AIService:
             risk_score += 15.0
             reasons.append(f"devise non standard ({currency})")
 
-        if re.search(r"doublon|deuxième soumission|invalide|\?\?\?", text, re.IGNORECASE):
+        if re.search(
+            r"doublon|deuxième soumission|invalide|\?\?\?", text, re.IGNORECASE
+        ):
             risk_score += 25.0
             reasons.append("indicateur d'anomalie ou doublon détecté")
 
@@ -89,10 +118,16 @@ class AIService:
         else:
             recommendation = "Validation standard possible"
 
+        vendor_label = vendor_name or "fournisseur inconnu"
+        invoice_label = invoice_number or "inconnue"
+        attention = (
+            f" — points d'attention : {', '.join(reasons)}."
+            if reasons
+            else " — aucune anomalie majeure."
+        )
         summary = (
-            f"Facture {invoice_number or 'inconnue'} ({vendor_name or 'fournisseur inconnu'}) "
-            f"avec score de risque {risk_score}/100"
-            + (f" — points d'attention : {', '.join(reasons)}." if reasons else " — aucune anomalie majeure.")
+            f"Facture {invoice_label} ({vendor_label}) "
+            f"avec score de risque {risk_score}/100{attention}"
         )
 
         payload = {

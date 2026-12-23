@@ -1,32 +1,39 @@
-﻿from fastapi import FastAPI, HTTPException
-from pydantic import BaseModel, Field
+﻿from contextlib import asynccontextmanager
 
-from models import AIAnalysisResult, InvalidInputError
-from poc_inference import AIService
+from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
+
+from config import CORS_ORIGINS
+from database import Base, engine
+from routers.invoices import router as invoices_router
+
+
+@asynccontextmanager
+async def lifespan(_: FastAPI):
+    Base.metadata.create_all(bind=engine)
+    yield
+
 
 app = FastAPI(
-    title="SmartInvoice AI — Micro-Service IA",
-    version="0.1.0",
-    description="Extraction structurée, calcul du score de risque et mesure de latence.",
+    title="SmartInvoice AI — Backend REST & Micro-Service IA",
+    version="0.4.0",
+    description=("Extraction structurée, score de risque, "
+      "persistance ORM PostgreSQL et endpoints REST."
+      ),
+    lifespan=lifespan,
 )
 
-ai_service = AIService(model_version="poc-heuristic-v1")
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=CORS_ORIGINS,
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
+app.include_router(invoices_router)
 
 
-class InvoiceInput(BaseModel):
-    raw_text: str = Field(..., min_length=1, description="Contenu brut de la facture")
-
-
-@app.get("/health")
+@app.get("/health", tags=["Health"])
 def health_check() -> dict:
-    return {"status": "ok", "model_version": ai_service.model_version}
-
-
-@app.post("/predict", response_model=AIAnalysisResult)
-def predict_invoice(payload: InvoiceInput) -> AIAnalysisResult:
-    try:
-        return ai_service.analyze(payload.raw_text)
-    except InvalidInputError as exc:
-        raise HTTPException(status_code=422, detail=str(exc)) from exc
-    except Exception as exc:
-        raise HTTPException(status_code=500, detail=f"Erreur interne du service IA : {exc}") from exc
+    return {"status": "ok", "model_version": "poc-heuristic-v1"}
