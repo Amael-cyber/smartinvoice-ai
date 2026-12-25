@@ -46,6 +46,11 @@ jobs:
       - name: Lint with Ruff
         run: ruff check .
 
+      - name: Initialize database schema
+        env:
+          DATABASE_URL: postgresql+psycopg://smartinvoice:smartinvoice_pass@localhost:5432/smartinvoice_db
+        run: python -c "import models; from database import Base, engine; Base.metadata.create_all(bind=engine)"
+
       - name: Run tests with Pytest
         env:
           DATABASE_URL: postgresql+psycopg://smartinvoice:smartinvoice_pass@localhost:5432/smartinvoice_db
