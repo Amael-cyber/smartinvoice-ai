@@ -13,6 +13,21 @@ jobs:
       run:
         working-directory: ai-service
 
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_DB: smartinvoice_db
+          POSTGRES_USER: smartinvoice
+          POSTGRES_PASSWORD: smartinvoice_pass
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -32,4 +47,6 @@ jobs:
         run: ruff check .
 
       - name: Run tests with Pytest
+        env:
+          DATABASE_URL: postgresql+psycopg://smartinvoice:smartinvoice_pass@localhost:5432/smartinvoice_db
         run: python -m pytest -v --cov=.
