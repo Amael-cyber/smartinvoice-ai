@@ -1,21 +1,56 @@
 ﻿services:
-  database:
-    image: pgvector/pgvector:pg16
-    container_name: smartinvoice_postgres
-    restart: always
+  db:
+    image: postgres:16-alpine
+    container_name: smartinvoice-db
     environment:
-      POSTGRES_USER: smartinvoice
-      POSTGRES_PASSWORD: smartinvoice_pass
-      POSTGRES_DB: smartinvoice_db
+      POSTGRES_DB: ${POSTGRES_DB:-smartinvoice_db}
+      POSTGRES_USER: ${POSTGRES_USER:-smartinvoice}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-smartinvoice_pass}
     ports:
       - "5432:5432"
     volumes:
-      - postgres_data:/var/lib/postgresql/data
+      - pgdata:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U smartinvoice -d smartinvoice_db"]
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-smartinvoice} -d ${POSTGRES_DB:-smartinvoice_db}"]
       interval: 5s
       timeout: 5s
-      retries: 5
+      retries: 10
+    networks:
+      - smartinvoice-net
 
+  ai-service:
+    build:
+      context: ./ai-service
+      dockerfile: Dockerfile
+    container_name: smartinvoice-ai
+    environment:
+      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-smartinvoice}:${POSTGRES_PASSWORD:-smartinvoice_pass}@db:5432/${POSTGRES_DB:-smartinvoice_db}
+    ports:
+      - "8000:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+    networks:
+      - smartinvoice-net
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+      args:
+        NEXT_PUBLIC_API_URL: http://localhost:8000
+    container_name: smartinvoice-frontend
+    ports:
+      - "3000:3000"
+    depends_on:
+      ai-service:
+        condition: service_healthy
+    networks:
+      - smartinvoice-net
+    restart: unless-stopped
 volumes:
-  postgres_data:
+  pgdata:
+
+networks:
+  smartinvoice-net:
+    driver: bridge
