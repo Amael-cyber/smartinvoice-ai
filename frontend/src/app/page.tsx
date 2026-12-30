@@ -85,15 +85,11 @@ export default function HomePage() {
       <div className="max-w-5xl mx-auto space-y-8">
         <header className="flex flex-col gap-1">
           <p className="text-xs font-semibold uppercase tracking-wider text-indigo-600">
-            SmartInvoice AI • Séance 5
+            SmartInvoice AI
           </p>
           <h1 className="text-3xl font-bold tracking-tight">
             Analyse &amp; scoring de factures
           </h1>
-          <p className="text-sm text-slate-600">
-            Connecté à FastAPI (<code>/api/v1/analyze</code>) et PostgreSQL via
-            SQLAlchemy.
-          </p>
         </header>
 
         {error && (
